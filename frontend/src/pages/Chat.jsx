@@ -1,15 +1,36 @@
 import { ChatProvider, useChat } from '../context/ChatContext'
+import useIsMobile from '../hooks/useIsMobile'
 import SideBar from '../components/chat_window/SideBar'
 import ChatWindow from '../components/chat_window/ChatWindow'
 import GroupChat from '../components/chat_window/GroupChat'
+import NewChatSheet from '../components/chat_window/NewChatSheet'
 
+// md and up: sidebar + conversation side by side.
+// Below md: one pane at a time — the list, or the open conversation (slides in, back arrow returns).
+// `data-mode` re-points the accent colour (indigo personal / emerald group) — see index.css.
 const ChatLayout = () => {
-  const { tab } = useChat()
+  const { tab, view } = useChat()
+  const isMobile = useIsMobile()
+  const chatOpen = view === 'chat'
 
   return (
-    <div className="d-flex" style={{ height: '100vh', overflow: 'hidden' }}>
-      <SideBar />
-      {tab === 'personal' ? <ChatWindow /> : <GroupChat />}
+    <div data-mode={tab} className="relative flex h-dvh overflow-hidden bg-canvas text-ink">
+      <aside
+        aria-label="Conversations"
+        inert={isMobile && chatOpen}
+        className={`absolute inset-0 z-10 flex w-full flex-col bg-surface/85 backdrop-blur-xl transition duration-300 md:static md:z-auto md:w-[300px] md:shrink-0 md:translate-x-0 md:border-r md:border-line lg:w-[340px] ${chatOpen ? 'max-md:pointer-events-none max-md:-translate-x-1/3 max-md:opacity-0' : ''}`}
+      >
+        <SideBar />
+      </aside>
+
+      <main
+        inert={isMobile && !chatOpen}
+        className={`absolute inset-0 z-20 flex min-w-0 flex-col bg-canvas transition-transform duration-300 ease-out md:static md:z-auto md:flex-1 md:translate-x-0 ${chatOpen ? '' : 'max-md:translate-x-full'}`}
+      >
+        {tab === 'personal' ? <ChatWindow /> : <GroupChat />}
+      </main>
+
+      <NewChatSheet />
     </div>
   )
 }

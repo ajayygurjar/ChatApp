@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* class-based dark mode: <html class="dark"> (toggled by ThemeContext) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens → utilities (bg-surface, text-ink-2, from-accent-1, border-line …) */
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+
+  /* accent follows the active tab: personal = indigo→violet, group = emerald→cyan */
+  --color-accent-1: var(--accent-1);
+  --color-accent-2: var(--accent-2);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+
+  --animate-rise: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-shake: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.3s linear infinite;
+  --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
+  --animate-sheet: sheet 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade: fade 0.25s ease both;
+}
+
+/* Light values */
+:root {
+  --canvas: #f3f4fa;
+  --surface: #ffffff;
+  --surface-2: #eef0f7;
+  --line: #e1e4ef;
+  --ink: #12142a;
+  --ink-2: #565c76;
+  --ink-3: #787e96;
+  --accent-1: #4f46e5;
+  --accent-2: #7c3aed;
+  --accent-ink: #4338ca;
+  --accent-soft: rgb(79 70 229 / 0.09);
+  --danger: #b91c1c;
+  --ok: #047857;
+  --warn: #b45309;
+  --dot: rgb(18 20 42 / 0.07);
+}
+/* Dark values */
+.dark {
+  --canvas: #0a0b14;
+  --surface: #12141f;
+  --surface-2: #1a1d2c;
+  --line: #272b40;
+  --ink: #eceefb;
+  --ink-2: #a3a9c4;
+  --ink-3: #7d83a0;
+  --accent-ink: #a5b4fc;
+  --accent-soft: rgb(129 140 248 / 0.15);
+  --danger: #f87171;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --dot: rgb(255 255 255 / 0.045);
+}
+/* Group mode re-points the accent */
+[data-mode="group"] {
+  --accent-1: #047857;
+  --accent-2: #0e7490;
+  --accent-ink: #047857;
+  --accent-soft: rgb(5 150 105 / 0.1);
+}
+.dark [data-mode="group"] {
+  --accent-ink: #6ee7b7;
+  --accent-soft: rgb(52 211 153 / 0.14);
+}
+
+/* Registered so the accent cross-fades when switching Personal ⇄ Group */
+@property --accent-1 { syntax: "<color>"; inherits: true; initial-value: #4f46e5; }
+@property --accent-2 { syntax: "<color>"; inherits: true; initial-value: #7c3aed; }
+@property --accent-ink { syntax: "<color>"; inherits: true; initial-value: #4338ca; }
+@property --accent-soft { syntax: "<color>"; inherits: true; initial-value: rgb(79 70 229 / 0.09); }
+[data-mode] { transition: --accent-1 0.5s ease, --accent-2 0.5s ease, --accent-ink 0.5s ease, --accent-soft 0.5s ease; }
+
+@layer base {
+  html { color-scheme: light; -webkit-tap-highlight-color: transparent; }
+  html.dark { color-scheme: dark; }
+  body { @apply bg-canvas font-sans text-ink antialiased; }
+  button:not(:disabled), [role="button"]:not(:disabled), label[for] { cursor: pointer; }
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--ink) 22%, transparent) transparent; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.55); } 80%, 100% { box-shadow: 0 0 0 7px rgb(16 185 129 / 0); } }
+@keyframes sheet { from { opacity: 0; transform: translateY(28px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

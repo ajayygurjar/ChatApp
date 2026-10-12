@@ -1,19 +1,21 @@
 import { useState } from 'react'
-import { Link, useNavigate,Navigate } from 'react-router-dom'
-import { Form, Button, Card, Alert, Container } from 'react-bootstrap'
+import { Link, useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import API from '../utils/Api'
+import AuthLayout from '../components/auth/AuthLayout'
+import Field from '../components/auth/Field'
+import SubmitButton from '../components/auth/SubmitButton'
 
 const Login = () => {
   const navigate = useNavigate()
-  const { login,user } = useAuth()
-
-  if (user) return <Navigate to="/chat" />
+  const { login, user } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  if (user) return <Navigate to="/chat" />
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -32,55 +34,44 @@ const Login = () => {
   }
 
   return (
-    <Container className="d-flex justify-content-center align-items-center vh-100">
-      <Card style={{ width: '400px' }} className="p-4 shadow-sm">
-
-        <h4 className="mb-1 fw-bold">Welcome back</h4>
-        <p className="text-muted mb-4">Sign in to your account</p>
-
-        {error && <Alert variant="danger">{error}</Alert>}
-
-        <Form onSubmit={handleSubmit}>
-
-          <Form.Group className="mb-3">
-            <Form.Label>Email</Form.Label>
-            <Form.Control
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-            <Form.Label>Password</Form.Label>
-            <Form.Control
-              type="password"
-              placeholder="Enter password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </Form.Group>
-
-          <Button
-            type="submit"
-            variant="primary"
-            className="w-100"
-            disabled={loading}
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </Button>
-
-        </Form>
-
-        <p className="text-center mt-3 mb-0 text-muted" style={{ fontSize: '14px' }}>
-          No account? <Link to="/signup">Sign up</Link>
-        </p>
-
-      </Card>
-    </Container>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to your account"
+      error={error}
+      footer={
+        <>
+          No account?{' '}
+          <Link to="/signup" className="font-semibold text-accent-ink hover:underline">Sign up</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <Field
+          label="Email"
+          icon="mail"
+          type="email"
+          name="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <Field
+          label="Password"
+          icon="lock"
+          type="password"
+          reveal
+          name="password"
+          placeholder="Enter password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <SubmitButton loading={loading} loadingText="Signing in...">Sign In</SubmitButton>
+      </form>
+    </AuthLayout>
   )
 }
 

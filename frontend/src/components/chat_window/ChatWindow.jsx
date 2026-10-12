@@ -1,10 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Container, Form, Button, InputGroup, Badge, Spinner } from 'react-bootstrap'
 import API from '../../utils/Api'
 import generateRoomId from '../../utils/roomId'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
-import MediaMessage from './MediaMessage'
+import { Avatar } from '../ui/Avatar'
+import ChatHeader from './ChatHeader'
+import MessageList from './MessageList'
+import AiChips from './AiChips'
+import Composer from './Composer'
+import EmptyState from './EmptyState'
+import NewChatForm from './NewChatForm'
 
 const useDebounce = (fn, delay) => {
   const timer = useRef(null)
@@ -24,14 +29,10 @@ const ChatWindow = () => {
   const [uploading, setUploading] = useState(false)
   const [connected, setConnected] = useState(false)
   const [roomId, setRoomId] = useState(null)
-  const [emailInput, setEmailInput] = useState('')
-  const [roomError, setRoomError] = useState('')
   const [suggestions, setSuggestions] = useState([])
   const [smartReplies, setSmartReplies] = useState([])
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
 
-  const bottomRef = useRef(null)
-  const fileInputRef = useRef(null)
   const receiverRef = useRef(selectedUser)
 
   useEffect(() => {
@@ -77,7 +78,6 @@ const ChatWindow = () => {
 
     const rid = generateRoomId(user.email, selectedUser.email)
     setRoomId(rid)
-    setRoomError('')
     socket.emit('join_room', rid)
 
     setMessages([])
@@ -85,10 +85,6 @@ const ChatWindow = () => {
     setSmartReplies([])
     fetchMessages()
   }, [selectedUser?.id])
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
 
   const fetchMessages = async () => {
     try {
@@ -136,40 +132,6 @@ const ChatWindow = () => {
 
     if (val.trim()) debouncedFetchSuggestions(val)
     else setSuggestions([])
-  }
-
-  const handleJoinByEmail = async (e) => {
-    e.preventDefault()
-    if (!emailInput.trim()) return
-
-    setRoomError('')
-
-    try {
-      const { data: users } = await API.get('/users')
-      const target = users.find(
-        u => u.email.toLowerCase() === emailInput.trim().toLowerCase()
-      )
-
-      if (!target) {
-        setRoomError('No user found with that email')
-        return
-      }
-
-      if (target.id === user.id) {
-        setRoomError("You can't chat with yourself")
-        return
-      }
-
-      const rid = generateRoomId(user.email, target.email)
-      setRoomId(rid)
-      setEmailInput('')
-      socket.emit('join_room', rid)
-
-      const { data: msgs } = await API.get(`/messages/${target.id}`)
-      setMessages(msgs)
-    } catch {
-      setRoomError('Something went wrong')
-    }
   }
 
   const sendMessage = async (e, overrideText) => {
@@ -241,156 +203,51 @@ const ChatWindow = () => {
 
   if (!selectedUser) {
     return (
-      <div className="d-flex flex-column flex-grow-1 align-items-center justify-content-center"
-        style={{ height: '100vh', background: '#f0f2f5' }}>
-        <div className="text-muted fs-5 mb-3">
-          Select a user or enter their email to chat
-        </div>
-
-        <Form onSubmit={handleJoinByEmail} style={{ width: 340 }}>
-          <InputGroup>
-            <Form.Control
-              type="email"
-              placeholder="Enter user email..."
-              value={emailInput}
-              onChange={e => setEmailInput(e.target.value)}
-              isInvalid={!!roomError}
-            />
-            <Button type="submit">Join Room</Button>
-          </InputGroup>
-
-          {roomError && (
-            <div className="text-danger mt-1" style={{ fontSize: 13 }}>
-              {roomError}
-            </div>
-          )}
-        </Form>
-      </div>
+      <EmptyState
+        title="Select a user or enter their email to chat"
+        subtitle="Pick someone from the list, or start a room with an email address."
+      >
+        <NewChatForm />
+      </EmptyState>
     )
   }
 
   return (
-    <div className="d-flex flex-column flex-grow-1" style={{ height: '100vh' }}>
-
-      <Container fluid className="p-3 border-bottom bg-white d-flex align-items-center gap-2">
-        <div className="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center fw-bold"
-          style={{ width: 38, height: 38 }}>
-          {selectedUser.name.charAt(0).toUpperCase()}
-        </div>
-
-        <div className="flex-grow-1">
-          <div className="fw-semibold">{selectedUser.name}</div>
-          <Badge bg={connected ? 'success' : 'secondary'} style={{ fontSize: 10 }}>
+    <>
+      <ChatHeader
+        lead={<Avatar name={selectedUser.name} size="size-10" text="text-sm" />}
+        title={selectedUser.name}
+        subtitle={
+          <p className={`mt-0.5 flex items-center gap-1.5 text-xs font-semibold ${connected ? 'text-ok' : 'text-warn'}`}>
+            <span className={`size-2 rounded-full ${connected ? 'animate-pulse-ring bg-ok' : 'animate-pulse bg-warn'}`} />
             {connected ? 'Connected' : 'Connecting...'}
-          </Badge>
-        </div>
-      </Container>
+          </p>
+        }
+      />
 
-      <Container fluid className="flex-grow-1 overflow-auto p-3" style={{ background: '#f0f2f5' }}>
-        {messages.length === 0 && (
-          <div className="text-center text-muted mt-5">
-            No messages yet. Say hello!
-          </div>
-        )}
+      <MessageList key={selectedUser.id} messages={messages} />
 
-        {messages.map((msg, i) => {
-          const isMine = msg.senderId === user?.id
-          return (
-            <div key={msg.id ?? i}
-              className={`d-flex mb-2 ${isMine ? 'justify-content-end' : 'justify-content-start'}`}>
+      <AiChips
+        smartReplies={smartReplies}
+        onSmartReply={(reply) => sendMessage(null, reply)}
+        suggestions={suggestions}
+        loading={loadingSuggestions}
+        onSuggestion={(s) => {
+          setText(text + ' ' + s)
+          setSuggestions([])
+        }}
+      />
 
-              <div className="px-3 py-2 rounded-3 shadow-sm"
-                style={{
-                  maxWidth: '65%',
-                  background: isMine ? '#0d6efd' : 'white',
-                  color: isMine ? 'white' : 'black'
-                }}>
-                {msg.isMedia
-                  ? <MediaMessage {...msg} />
-                  : <div style={{ fontSize: 14 }}>{msg.message}</div>
-                }
-
-                <div style={{ fontSize: 11, opacity: 0.7, textAlign: 'right' }}>
-                  {new Date(msg.createdAt).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
-                </div>
-              </div>
-            </div>
-          )
-        })}
-
-        <div ref={bottomRef} />
-      </Container>
-
-      {smartReplies.length > 0 && (
-        <div className="px-3 py-2 bg-white border-top d-flex gap-2 flex-wrap">
-          {smartReplies.map((reply, i) => (
-            <Button
-              key={i}
-              variant="outline-primary"
-              size="sm"
-              onClick={() => sendMessage(null, reply)}
-            >
-              {reply}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      {(suggestions.length > 0 || loadingSuggestions) && (
-        <div className="px-3 py-2 bg-white border-top d-flex gap-2 flex-wrap align-items-center">
-          {loadingSuggestions && <Spinner size="sm" />}
-          {suggestions.map((s, i) => (
-            <Button
-              key={i}
-              variant="light"
-              size="sm"
-              onClick={() => {
-                setText(text + ' ' + s)
-                setSuggestions([])
-              }}
-            >
-              {s}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      <Container fluid className="p-3 border-top bg-white">
-        <input
-          type="file"
-          ref={fileInputRef}
-          style={{ display: 'none' }}
-          accept="image/*,video/*,application/pdf"
-          onChange={handleFileUpload}
-        />
-
-        <Form onSubmit={sendMessage}>
-          <InputGroup>
-            <Button
-              variant="outline-secondary"
-              onClick={() => fileInputRef.current.click()}
-              disabled={uploading}
-            >
-              {uploading ? <Spinner size="sm" /> : 'Attach'}
-            </Button>
-
-            <Form.Control
-              placeholder={`Message ${selectedUser.name}...`}
-              value={text}
-              onChange={handleTextChange}
-              autoComplete="off"
-            />
-
-            <Button type="submit" disabled={!text.trim() || sending}>
-              {sending ? <Spinner size="sm" /> : 'Send'}
-            </Button>
-          </InputGroup>
-        </Form>
-      </Container>
-    </div>
+      <Composer
+        value={text}
+        onChange={handleTextChange}
+        onSubmit={sendMessage}
+        placeholder={`Message ${selectedUser.name}...`}
+        uploading={uploading}
+        sending={sending}
+        onFileChange={handleFileUpload}
+      />
+    </>
   )
 }
 

@@ -14,7 +14,9 @@ export const AuthProvider = ({ children }) => {
   }
 
   const logout = () => {
-    localStorage.clear()
+    // only the session keys — clear() would also wipe the saved theme preference
+    localStorage.removeItem('user')
+    localStorage.removeItem('token')
     setUser(null)
   }
 

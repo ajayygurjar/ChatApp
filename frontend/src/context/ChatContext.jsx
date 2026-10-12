@@ -12,8 +12,12 @@ export const ChatProvider = ({ children }) => {
     const [selectedUser, setSelectedUser] = useState(null)
     const [joinedGroups, setJoinedGroups] = useState([])
     const [activeGroup, setActiveGroup] = useState(null)
-    const [socket, setSocket] = useState(null)   
+    const [socket, setSocket] = useState(null)
     const socketRef = useRef(null)
+
+    // UI-only state for the responsive layout
+    const [view, setView] = useState('list')   // phones show one pane at a time: 'list' | 'chat'
+    const [sheet, setSheet] = useState(null)   // "+" sheet: null | 'chat' | 'group'
 
     useEffect(() => {
         if (!user?.id) return
@@ -62,6 +66,7 @@ export const ChatProvider = ({ children }) => {
             )
             setActiveGroup(group.name)
             setTab('group')
+            setView('chat')
             return group
         } catch (err) {
             console.error('Failed to join group', err)
@@ -75,21 +80,26 @@ export const ChatProvider = ({ children }) => {
             await API.post('/groups/leave', { groupId: group.id })
             setJoinedGroups(prev => prev.filter(g => g.name !== groupName))
             setActiveGroup(null)
+            setView('list')
         } catch (err) {
             console.error('Failed to leave group', err)
         }
     }
 
-    const selectUser = (u) => { setSelectedUser(u); setTab('personal') }
-    const selectGroup = (groupName) => { setActiveGroup(groupName); setTab('group') }
+    const selectUser = (u) => { setSelectedUser(u); setTab('personal'); setView('chat') }
+    const selectGroup = (groupName) => { setActiveGroup(groupName); setTab('group'); setView('chat') }
+    // switching tabs happens in the list pane, so on phones stay there
+    const switchTab = (t) => { setTab(t); setView('list') }
 
     return (
         <ChatContext.Provider value={{
             socket,
-            tab, setTab,
+            tab, setTab, switchTab,
             selectedUser, selectUser,
             joinedGroups, activeGroup,
             joinGroup, leaveGroup, selectGroup,
+            view, setView,
+            sheet, setSheet,
         }}>
             {children}
         </ChatContext.Provider>

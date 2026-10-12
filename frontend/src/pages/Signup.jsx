@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { Link, useNavigate,Navigate } from 'react-router-dom'
-import { Form, Button, Card, Alert, Container } from 'react-bootstrap'
+import { Link, useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import API from '../utils/Api'
+import Icon from '../components/ui/Icon'
+import AuthLayout from '../components/auth/AuthLayout'
+import Field from '../components/auth/Field'
+import SubmitButton from '../components/auth/SubmitButton'
 
 const Signup = () => {
   const navigate = useNavigate()
-  const { login,user } = useAuth()
-
-  if (user) return <Navigate to="/chat" />
+  const { login, user } = useAuth()
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -16,6 +17,8 @@ const Signup = () => {
   const [phone, setPhone] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  if (user) return <Navigate to="/chat" />
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -33,78 +36,76 @@ const Signup = () => {
     }
   }
 
+  const passwordOk = password.length >= 6
+
   return (
-    <Container className="d-flex justify-content-center align-items-center vh-100">
-      <Card style={{ width: '400px' }} className="p-4 shadow-sm">
-
-        <h4 className="mb-1 fw-bold">Create account</h4>
-        <p className="text-muted mb-4">Join and start chatting</p>
-
-        {error && <Alert variant="danger">{error}</Alert>}
-
-        <Form onSubmit={handleSubmit}>
-
-          <Form.Group className="mb-3">
-            <Form.Label>Name</Form.Label>
-            <Form.Control
-              type="text"
-              placeholder="yourname"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-            <Form.Label>Email</Form.Label>
-            <Form.Control
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label>Phone</Form.Label>
-            <Form.Control
-              type="tel"
-              placeholder="Enter phone number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              required
-            />
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-            <Form.Label>Password</Form.Label>
-            <Form.Control
-              type="password"
-              placeholder="Min. 6 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-            />
-          </Form.Group>
-
-          <Button
-            type="submit"
-            variant="primary"
-            className="w-100"
-            disabled={loading}
-          >
-            {loading ? 'Creating...' : 'Create Account'}
-          </Button>
-
-        </Form>
-
-        <p className="text-center mt-3 mb-0 text-muted" style={{ fontSize: '14px' }}>
-          Already have an account? <Link to="/login">Sign in</Link>
-        </p>
-
-      </Card>
-    </Container>
+    <AuthLayout
+      title="Create account"
+      subtitle="Join and start chatting"
+      error={error}
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link to="/login" className="font-semibold text-accent-ink hover:underline">Sign in</Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <Field
+          label="Name"
+          icon="user"
+          type="text"
+          name="name"
+          placeholder="yourname"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
+        <Field
+          label="Email"
+          icon="mail"
+          type="email"
+          name="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <Field
+          label="Phone"
+          icon="phone"
+          type="tel"
+          name="phone"
+          placeholder="Enter phone number"
+          autoComplete="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          required
+        />
+        <div>
+          <Field
+            label="Password"
+            icon="lock"
+            type="password"
+            reveal
+            name="password"
+            placeholder="Min. 6 characters"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={6}
+          />
+          <p className={`mt-1.5 flex items-center gap-1.5 text-xs transition-colors ${passwordOk ? 'text-ok' : 'text-ink-2'}`}>
+            <Icon name="check" className={`size-3.5 transition ${passwordOk ? '' : 'opacity-40'}`} />
+            At least 6 characters
+          </p>
+        </div>
+        <SubmitButton loading={loading} loadingText="Creating...">Create Account</SubmitButton>
+      </form>
+    </AuthLayout>
   )
 }
 

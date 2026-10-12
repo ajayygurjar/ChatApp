@@ -1,22 +1,23 @@
-import { useState, useEffect, useRef } from 'react'
-import { Container, Form, Button, InputGroup, Spinner } from 'react-bootstrap'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useChat } from '../../context/ChatContext'
 import API from '../../utils/Api'
-import MediaMessage from './MediaMessage'
+import { GroupTile } from '../ui/Avatar'
+import Icon from '../ui/Icon'
+import ChatHeader from './ChatHeader'
+import MessageList from './MessageList'
+import Composer from './Composer'
+import EmptyState from './EmptyState'
+import JoinGroupForm from './JoinGroupForm'
 
 const GroupChat = () => {
     const { user } = useAuth()
-    const { socket, activeGroup, joinGroup, leaveGroup } = useChat()
+    const { socket, activeGroup, leaveGroup } = useChat()
 
     const [messages, setMessages] = useState([])
     const [text, setText] = useState('')
-    const [groupInput, setGroupInput] = useState('')
     const [users, setUsers] = useState({})
     const [uploading, setUploading] = useState(false)
-    const [joining, setJoining] = useState(false)
-    const bottomRef = useRef(null)
-    const fileInputRef = useRef(null)
 
     useEffect(() => {
         API.get('/users').then(({ data }) => {
@@ -51,26 +52,6 @@ const GroupChat = () => {
         socket.on('group_message', handler)
         return () => socket.off('group_message', handler)
     }, [socket, activeGroup, user?.id])
-
-    useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }, [messages])
-
-
-    const handleJoinGroup = async (e) => {
-        e.preventDefault()
-        if (!groupInput.trim() || !socket) return
-        setJoining(true)
-        try {
-            const group = await joinGroup(groupInput.trim())
-            if (group) {
-                socket.emit('join_group', group.name)
-            }
-            setGroupInput('')
-        } finally {
-            setJoining(false)
-        }
-    }
 
     const handleLeaveGroup = async () => {
         if (!activeGroup || !socket) return
@@ -136,98 +117,46 @@ const GroupChat = () => {
 
     if (!activeGroup) {
         return (
-            <div className="d-flex flex-column flex-grow-1 align-items-center justify-content-center"
-                style={{ height: '100vh', background: '#f0f2f5' }}>
-                <div style={{ textAlign: 'center', marginBottom: 24 }}>
-                    <div className="fw-semibold fs-5">Group Chat</div>
-                    <div className="text-muted" style={{ fontSize: 13 }}>Create or join a group</div>
-                </div>
-                <Form onSubmit={handleJoinGroup} style={{ width: 320 }}>
-                    <InputGroup>
-                        <Form.Control
-                            placeholder="Enter group name..."
-                            value={groupInput} onChange={e => setGroupInput(e.target.value)}
-                        />
-                        <Button type="submit" variant="success" disabled={joining}>
-                            {joining ? <Spinner size="sm" /> : 'Join / Create'}
-                        </Button>
-                    </InputGroup>
-                    <small className="text-muted d-block mt-1" style={{ fontSize: 12 }}>
-                        Share the name with others so they can join
-                    </small>
-                </Form>
-            </div>
+            <EmptyState title="Group Chat" subtitle="Create or join a group">
+                <JoinGroupForm />
+            </EmptyState>
         )
     }
 
     return (
-        <div className="d-flex flex-column flex-grow-1" style={{ height: '100vh' }}>
+        <>
+            <ChatHeader
+                lead={<GroupTile size="size-10" />}
+                title={activeGroup}
+                subtitle={<p className="mt-0.5 text-xs font-medium text-ink-2">Group Chat</p>}
+                action={
+                    <button
+                        type="button"
+                        onClick={handleLeaveGroup}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-danger transition hover:bg-danger/10 active:scale-95"
+                    >
+                        <Icon name="logout" className="size-4" />
+                        Leave
+                    </button>
+                }
+            />
 
-            {/* Header */}
-            <Container fluid className="p-3 border-bottom bg-white d-flex align-items-center gap-2">
-                <div className="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold"
-                    style={{ width: 38, height: 38, flexShrink: 0 }}>#</div>
-                <div className="flex-grow-1">
-                    <div className="fw-semibold">{activeGroup}</div>
-                    <small className="text-muted" style={{ fontSize: 11 }}>Group Chat</small>
-                </div>
-                <Button variant="outline-danger" size="sm" onClick={handleLeaveGroup}>Leave</Button>
-            </Container>
+            <MessageList
+                key={activeGroup}
+                messages={messages}
+                group
+                nameOf={(id) => users[id] || 'Unknown'}
+            />
 
-            {/* Messages */}
-            <Container fluid className="flex-grow-1 overflow-auto p-3" style={{ background: '#f0f2f5' }}>
-                {messages.length === 0 && (
-                    <div className="text-center text-muted mt-5">No messages yet. Say hello!</div>
-                )}
-                {messages.map((msg, i) => {
-                    const isMine = msg.senderId === user?.id
-                    const senderName = isMine ? user.name : (users[msg.senderId] || 'Unknown')
-                    return (
-                        <div key={msg.id ?? i}
-                            className={`d-flex mb-2 ${isMine ? 'justify-content-end' : 'justify-content-start'}`}>
-                            <div className="px-3 py-2 rounded-3 shadow-sm"
-                                style={{ maxWidth: '60%', background: isMine ? '#0d6efd' : 'white', color: isMine ? 'white' : 'black' }}>
-                                {!isMine && (
-                                    <div style={{ fontSize: 11, fontWeight: 600, color: '#198754', marginBottom: 2 }}>
-                                        {senderName}
-                                    </div>
-                                )}
-                                {msg.isMedia
-                                    ? <MediaMessage fileUrl={msg.fileUrl} fileType={msg.fileType} fileName={msg.fileName} />
-                                    : <div style={{ fontSize: 14 }}>{msg.message}</div>
-                                }
-                                <div style={{ fontSize: 11, opacity: 0.7, textAlign: 'right' }}>
-                                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </div>
-                            </div>
-                        </div>
-                    )
-                })}
-                <div ref={bottomRef} />
-            </Container>
-
-            {/* Input */}
-            <Container fluid className="p-3 border-top bg-white">
-                <input type="file" ref={fileInputRef} style={{ display: 'none' }}
-                    accept="image/*,video/*,application/pdf" onChange={handleFileUpload} />
-                <Form onSubmit={sendMessage}>
-                    <InputGroup>
-                        <Button variant="outline-secondary"
-                            onClick={() => fileInputRef.current.click()}
-                            disabled={uploading} title="Attach file">
-                            {uploading ? <Spinner size="sm" /> : 'Upload'}
-                        </Button>
-                        <Form.Control
-                            placeholder={`Message #${activeGroup}...`}
-                            value={text} onChange={e => setText(e.target.value)}
-                            autoComplete="off"
-                        />
-                        <Button type="submit" variant="primary" disabled={!text.trim()}>Send</Button>
-                    </InputGroup>
-                </Form>
-            </Container>
-
-        </div>
+            <Composer
+                value={text}
+                onChange={e => setText(e.target.value)}
+                onSubmit={sendMessage}
+                placeholder={`Message #${activeGroup}...`}
+                uploading={uploading}
+                onFileChange={handleFileUpload}
+            />
+        </>
     )
 }
 
