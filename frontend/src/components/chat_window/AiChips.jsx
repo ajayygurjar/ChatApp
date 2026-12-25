@@ -26,7 +26,7 @@ const AiChips = ({ smartReplies, onSmartReply, suggestions, loading, onSuggestio
               type="button"
               onClick={() => onSmartReply(reply)}
               style={{ animationDelay: `${i * 70}ms` }}
-              className="shrink-0 animate-pop rounded-full border border-accent-1/30 bg-surface px-3.5 py-1.5 text-[13px] font-medium text-accent-ink shadow-xs transition hover:-translate-y-0.5 hover:bg-accent-soft hover:shadow-md active:scale-95"
+              className="shrink-0 animate-pop rounded-full border border-accent-1/30 bg-surface px-3.5 py-2.5 text-[13px] font-medium text-accent-ink shadow-xs transition hover:-translate-y-0.5 hover:bg-accent-soft hover:shadow-md active:scale-95"
             >
               {reply}
             </button>
@@ -45,7 +45,7 @@ const AiChips = ({ smartReplies, onSmartReply, suggestions, loading, onSuggestio
                   type="button"
                   onClick={() => onSuggestion(s)}
                   style={{ animationDelay: `${i * 70}ms` }}
-                  className="shrink-0 animate-pop rounded-full bg-surface-2 px-3.5 py-1.5 text-[13px] font-medium text-ink transition hover:-translate-y-0.5 hover:bg-accent-soft hover:text-accent-ink active:scale-95"
+                  className="shrink-0 animate-pop rounded-full bg-surface-2 px-3.5 py-2.5 text-[13px] font-medium text-ink transition hover:-translate-y-0.5 hover:bg-accent-soft hover:text-accent-ink active:scale-95"
                 >
                   <span className="mr-1 text-ink-3">+</span>
                   {s}

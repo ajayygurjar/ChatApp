@@ -5,6 +5,7 @@ import API from '../utils/Api'
 import AuthLayout from '../components/auth/AuthLayout'
 import Field from '../components/auth/Field'
 import SubmitButton from '../components/auth/SubmitButton'
+import fieldErrors from '../utils/fieldErrors'
 
 const Login = () => {
   const navigate = useNavigate()
@@ -14,11 +15,21 @@ const Login = () => {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [errors, setErrors] = useState({})
 
   if (user) return <Navigate to="/chat" />
 
+  const validate = (form) => {
+    const next = fieldErrors(form)
+    setErrors(next)
+    const first = Object.keys(next)[0]
+    if (first) form.elements[first].focus()
+    return !first
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!validate(e.currentTarget)) return
     setLoading(true)
     setError('')
 
@@ -45,12 +56,14 @@ const Login = () => {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
         <Field
           label="Email"
           icon="mail"
           type="email"
           name="email"
+          error={errors.email}
+          spellCheck={false}
           placeholder="you@example.com"
           autoComplete="email"
           value={email}
@@ -63,13 +76,14 @@ const Login = () => {
           type="password"
           reveal
           name="password"
-          placeholder="Enter password"
+          error={errors.password}
+          placeholder="Enter password…"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <SubmitButton loading={loading} loadingText="Signing in...">Sign In</SubmitButton>
+        <SubmitButton loading={loading} loadingText="Signing in…">Sign In</SubmitButton>
       </form>
     </AuthLayout>
   )

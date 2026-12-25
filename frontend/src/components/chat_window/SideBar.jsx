@@ -82,16 +82,16 @@ const SideBar = () => {
 
             {/* Tab Switcher */}
             <div className="px-4">
-                <div role="tablist" aria-label="Chat type" className="relative grid grid-cols-2 rounded-2xl bg-surface-2 p-1 text-sm font-semibold">
+                <div role="group" aria-label="Chat type" className="relative grid grid-cols-2 rounded-2xl bg-surface-2 p-1 text-sm font-semibold">
                     <span
                         aria-hidden="true"
                         className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-surface shadow-sm ring-1 ring-line transition-transform duration-300 ease-out ${tab === 'group' ? 'translate-x-full' : ''}`}
                     />
-                    <button type="button" role="tab" aria-selected={tab === 'personal'} onClick={() => switchTab('personal')} className={tabClass(tab === 'personal')}>
+                    <button type="button" aria-pressed={tab === 'personal'} onClick={() => switchTab('personal')} className={tabClass(tab === 'personal')}>
                         <Icon name="user" className="size-4" />
                         Personal
                     </button>
-                    <button type="button" role="tab" aria-selected={tab === 'group'} onClick={() => switchTab('group')} className={tabClass(tab === 'group')}>
+                    <button type="button" aria-pressed={tab === 'group'} onClick={() => switchTab('group')} className={tabClass(tab === 'group')}>
                         <Icon name="users" className="size-4" />
                         Group
                     </button>
@@ -109,8 +109,12 @@ const SideBar = () => {
                             <input
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
-                                placeholder="Search users..."
-                                className="h-11 w-full rounded-xl border border-transparent bg-surface-2 pl-10 pr-3 text-base outline-hidden transition placeholder:text-ink-3 focus:border-accent-1/60 focus:bg-surface focus:ring-4 focus:ring-accent-1/10 md:text-sm"
+                                type="search"
+                                name="search"
+                                autoComplete="off"
+                                aria-label="Search users by name"
+                                placeholder="Search users…"
+                                className="h-11 w-full rounded-xl border border-control bg-surface-2 pl-10 pr-3 text-base outline-hidden transition placeholder:text-ink-3 focus:border-accent-1 focus:bg-surface focus:ring-4 focus:ring-accent-1/10 md:text-sm"
                             />
                         </label>
                         <button

@@ -49,12 +49,17 @@ const NewChatForm = ({ onDone, autoFocus = false }) => {
           </span>
           <input
             type="email"
+            name="email"
+            autoComplete="off"
+            spellCheck={false}
+            aria-label="User email"
+            aria-describedby={error ? 'new-chat-error' : undefined}
             value={email}
             onChange={(e) => { setEmail(e.target.value); if (error) setError('') }}
-            placeholder="Enter user email..."
+            placeholder="Enter user email…"
             autoFocus={autoFocus}
             aria-invalid={!!error}
-            className={`h-12 w-full rounded-xl border ${error ? 'border-danger ring-4 ring-danger/10' : 'border-line'} bg-surface pl-11 pr-3 text-base outline-hidden transition placeholder:text-ink-3 focus:border-accent-1 focus:ring-4 focus:ring-accent-1/15 sm:text-[15px]`}
+            className={`h-12 w-full rounded-xl border ${error ? 'border-danger ring-4 ring-danger/10' : 'border-control'} bg-surface pl-11 pr-3 text-base outline-hidden transition placeholder:text-ink-3 focus:border-accent-1 focus:ring-4 focus:ring-accent-1/15 sm:text-[15px]`}
           />
         </label>
         <button
@@ -65,7 +70,7 @@ const NewChatForm = ({ onDone, autoFocus = false }) => {
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 flex animate-rise items-center gap-1.5 text-[13px] font-medium text-danger">
+        <p id="new-chat-error" role="alert" className="mt-2 flex animate-rise items-center gap-1.5 text-[13px] font-medium text-danger">
           <Icon name="alert" className="size-4" />
           {error}
         </p>

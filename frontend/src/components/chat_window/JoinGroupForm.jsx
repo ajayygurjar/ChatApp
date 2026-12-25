@@ -33,11 +33,14 @@ const JoinGroupForm = ({ onDone, autoFocus = false }) => {
             <Icon name="hash" className="size-[18px]" />
           </span>
           <input
+            name="group"
+            autoComplete="off"
+            aria-label="Group name"
             value={groupInput}
             onChange={(e) => setGroupInput(e.target.value)}
-            placeholder="Enter group name..."
+            placeholder="Enter group name…"
             autoFocus={autoFocus}
-            className="h-12 w-full rounded-xl border border-line bg-surface pl-11 pr-3 text-base outline-hidden transition placeholder:text-ink-3 focus:border-accent-1 focus:ring-4 focus:ring-accent-1/15 sm:text-[15px]"
+            className="h-12 w-full rounded-xl border border-control bg-surface pl-11 pr-3 text-base outline-hidden transition placeholder:text-ink-3 focus:border-accent-1 focus:ring-4 focus:ring-accent-1/15 sm:text-[15px]"
           />
         </label>
         <button

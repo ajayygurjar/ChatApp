@@ -27,6 +27,7 @@ const ChatWindow = () => {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
   const [connected, setConnected] = useState(false)
   const [roomId, setRoomId] = useState(null)
   const [suggestions, setSuggestions] = useState([])
@@ -83,6 +84,7 @@ const ChatWindow = () => {
     setMessages([])
     setSuggestions([])
     setSmartReplies([])
+    setUploadError('')
     fetchMessages()
   }, [selectedUser?.id])
 
@@ -134,6 +136,24 @@ const ChatWindow = () => {
     else setSuggestions([])
   }
 
+  const saveMessage = async ({ receiverId, message }) => {
+    try {
+      await API.post('/messages/send', { receiverId, message })
+      return true
+    } catch (err) {
+      console.error('Failed to save to DB:', err)
+      return false
+    }
+  }
+
+  const retryMessage = async (msg) => {
+    const mark = (failed) =>
+      setMessages(prev => prev.map(m => (m.clientId === msg.clientId ? { ...m, failed } : m)))
+
+    mark(false)
+    if (!(await saveMessage(msg))) mark(true)
+  }
+
   const sendMessage = async (e, overrideText) => {
     if (e) e.preventDefault()
 
@@ -154,16 +174,9 @@ const ChatWindow = () => {
 
     socket.emit('new_message', msgPayload)
 
-    try {
-      await API.post('/messages/send', {
-        receiverId: selectedUser.id,
-        message: msgText.trim(),
-      })
-    } catch (err) {
-      console.error('Failed to save to DB:', err)
-    }
+    const saved = await saveMessage(msgPayload)
 
-    setMessages(prev => [...prev, msgPayload])
+    setMessages(prev => [...prev, { ...msgPayload, clientId: `${Date.now()}-${Math.random()}`, failed: !saved }])
     setText('')
     setSending(false)
   }
@@ -173,6 +186,7 @@ const ChatWindow = () => {
     if (!file || !selectedUser) return
 
     setUploading(true)
+    setUploadError('')
 
     try {
       const formData = new FormData()
@@ -194,7 +208,7 @@ const ChatWindow = () => {
         createdAt: new Date().toISOString(),
       }])
     } catch {
-      alert('Upload failed.')
+      setUploadError('Upload failed. Check your connection and attach the file again.')
     } finally {
       setUploading(false)
       e.target.value = ''
@@ -220,12 +234,12 @@ const ChatWindow = () => {
         subtitle={
           <p className={`mt-0.5 flex items-center gap-1.5 text-xs font-semibold ${connected ? 'text-ok' : 'text-warn'}`}>
             <span className={`size-2 rounded-full ${connected ? 'animate-pulse-ring bg-ok' : 'animate-pulse bg-warn'}`} />
-            {connected ? 'Connected' : 'Connecting...'}
+            {connected ? 'Connected' : 'Connecting…'}
           </p>
         }
       />
 
-      <MessageList key={selectedUser.id} messages={messages} />
+      <MessageList key={selectedUser.id} messages={messages} onRetry={retryMessage} />
 
       <AiChips
         smartReplies={smartReplies}
@@ -242,9 +256,10 @@ const ChatWindow = () => {
         value={text}
         onChange={handleTextChange}
         onSubmit={sendMessage}
-        placeholder={`Message ${selectedUser.name}...`}
+        placeholder={`Message ${selectedUser.name}…`}
         uploading={uploading}
         sending={sending}
+        error={uploadError}
         onFileChange={handleFileUpload}
       />
     </>

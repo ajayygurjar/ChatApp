@@ -3,7 +3,7 @@ import Icon from '../ui/Icon'
 import Spinner from '../ui/Spinner'
 
 // Message box shared by personal + group chat: attach, text, send.
-const Composer = ({ value, onChange, onSubmit, placeholder, uploading = false, sending = false, onFileChange }) => {
+const Composer = ({ value, onChange, onSubmit, placeholder, uploading = false, sending = false, error, onFileChange }) => {
   const fileInputRef = useRef(null)
 
   return (
@@ -11,6 +11,13 @@ const Composer = ({ value, onChange, onSubmit, placeholder, uploading = false, s
       onSubmit={onSubmit}
       className="shrink-0 px-3 pb-3 pt-1 md:px-6 md:pb-5 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]"
     >
+      {error && (
+        <p role="alert" className="mx-auto mb-2 flex max-w-3xl items-center gap-1.5 text-[13px] font-medium text-danger">
+          <Icon name="alert" className="size-4" />
+          {error}
+        </p>
+      )}
+
       <input
         type="file"
         ref={fileInputRef}
@@ -19,7 +26,7 @@ const Composer = ({ value, onChange, onSubmit, placeholder, uploading = false, s
         onChange={onFileChange}
       />
 
-      <div className="mx-auto flex max-w-3xl items-center gap-1.5 rounded-[26px] border border-line bg-surface p-1.5 shadow-lg shadow-black/5 transition focus-within:border-accent-1/50 focus-within:ring-4 focus-within:ring-accent-1/10">
+      <div className="mx-auto flex max-w-3xl items-center gap-1.5 rounded-[26px] border border-control bg-surface p-1.5 shadow-lg shadow-black/5 transition focus-within:border-accent-1 focus-within:ring-4 focus-within:ring-accent-1/30">
         <button
           type="button"
           onClick={() => fileInputRef.current.click()}
@@ -32,6 +39,8 @@ const Composer = ({ value, onChange, onSubmit, placeholder, uploading = false, s
         </button>
 
         <input
+          name="message"
+          aria-label={placeholder}
           value={value}
           onChange={onChange}
           placeholder={placeholder}

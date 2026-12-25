@@ -15,7 +15,7 @@ const DayDivider = ({ label }) => (
   </div>
 )
 
-const Bubble = ({ msg, mine, first, last, group, name, intro, delay }) => {
+const Bubble = ({ msg, mine, first, last, group, name, intro, delay, onRetry }) => {
   // the entrance animation is decided once, when the bubble first mounts
   const [anim] = useState(intro)
   const time = formatTime(msg.createdAt)
@@ -42,10 +42,19 @@ const Bubble = ({ msg, mine, first, last, group, name, intro, delay }) => {
           ) : (
             <>
               <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed [overflow-wrap:anywhere]">{msg.message}</p>
-              <p className={`mt-0.5 text-right text-[11px] ${mine ? 'text-white/75' : 'text-ink-2'}`}>{time}</p>
+              <p className={`mt-0.5 text-right text-[11px] ${mine ? 'text-white' : 'text-ink-2'}`}>{time}</p>
             </>
           )}
         </div>
+        {msg.failed && (
+          <p role="alert" className="mt-1 flex items-center justify-end gap-1.5 text-xs font-semibold text-danger">
+            <Icon name="alert" className="size-3.5" />
+            Not sent.
+            <button type="button" onClick={() => onRetry(msg)} className="px-1 py-1 font-bold underline">
+              Retry
+            </button>
+          </p>
+        )}
       </div>
     </div>
   )
@@ -53,7 +62,7 @@ const Bubble = ({ msg, mine, first, last, group, name, intro, delay }) => {
 
 // Scrollable thread. Mount it with key={conversation id} so each conversation starts fresh.
 // `nameOf(senderId)` is only needed for group chats (sender names + avatars).
-const MessageList = ({ messages, group = false, nameOf }) => {
+const MessageList = ({ messages, group = false, nameOf, onRetry }) => {
   const { user } = useAuth()
   const { scrollRef, contentRef, scrollToBottom } = useStickToBottom()
   const prevLength = useRef(0)
@@ -98,6 +107,7 @@ const MessageList = ({ messages, group = false, nameOf }) => {
         name={mine ? user?.name : nameOf?.(msg.senderId)}
         intro={settled ? 'animate-pop' : i >= from ? 'animate-rise' : ''}
         delay={settled ? 0 : (i - from) * 45}
+        onRetry={onRetry}
       />
     )
     prevDay = dk
@@ -108,7 +118,13 @@ const MessageList = ({ messages, group = false, nameOf }) => {
       ref={scrollRef}
       className="flex-1 overflow-y-auto overscroll-contain bg-[radial-gradient(circle_at_1px_1px,var(--dot)_1px,transparent_0)] bg-[length:22px_22px] px-3 py-4 md:px-6 md:py-6"
     >
-      <div ref={contentRef} className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
+      {/* busy while the history loads, so only later messages are announced */}
+      <div
+        ref={contentRef}
+        role="log"
+        aria-label="Messages"
+        aria-busy={messages.length > 0 && !settled}
+        className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
         {messages.length === 0 ? (
           <div className="my-auto animate-rise text-center text-ink-2">
             <span className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent-ink">

@@ -9,6 +9,7 @@ import MessageList from './MessageList'
 import Composer from './Composer'
 import EmptyState from './EmptyState'
 import JoinGroupForm from './JoinGroupForm'
+import Modal from '../ui/Modal'
 
 const GroupChat = () => {
     const { user } = useAuth()
@@ -18,6 +19,8 @@ const GroupChat = () => {
     const [text, setText] = useState('')
     const [users, setUsers] = useState({})
     const [uploading, setUploading] = useState(false)
+    const [uploadError, setUploadError] = useState('')
+    const [confirmLeave, setConfirmLeave] = useState(false)
 
     useEffect(() => {
         API.get('/users').then(({ data }) => {
@@ -30,6 +33,8 @@ const GroupChat = () => {
     useEffect(() => {
         if (!activeGroup) return
         setMessages([])
+        setUploadError('')
+        setConfirmLeave(false)
         fetchGroupMessages()
     }, [activeGroup])
 
@@ -54,9 +59,28 @@ const GroupChat = () => {
     }, [socket, activeGroup, user?.id])
 
     const handleLeaveGroup = async () => {
+        setConfirmLeave(false)
         if (!activeGroup || !socket) return
         socket.emit('leave_group', activeGroup)
         await leaveGroup(activeGroup)
+    }
+
+    const saveMessage = async ({ groupId, message }) => {
+        try {
+            await API.post('/messages/group/send', { groupId, message })
+            return true
+        } catch (err) {
+            console.error('Failed to save group message', err)
+            return false
+        }
+    }
+
+    const markFailed = (clientId, failed) =>
+        setMessages(prev => prev.map(m => (m.clientId === clientId ? { ...m, failed } : m)))
+
+    const retryMessage = async (msg) => {
+        markFailed(msg.clientId, false)
+        if (!(await saveMessage(msg))) markFailed(msg.clientId, true)
     }
 
     const sendMessage = async (e) => {
@@ -64,6 +88,7 @@ const GroupChat = () => {
         if (!text.trim() || !activeGroup) return
 
         const optimistic = {
+            clientId: `${Date.now()}-${Math.random()}`,
             groupId: activeGroup,
             senderId: user.id,
             message: text.trim(),
@@ -72,14 +97,7 @@ const GroupChat = () => {
         setMessages(prev => [...prev, optimistic])
         setText('')
 
-        try {
-            await API.post('/messages/group/send', {
-                groupId: activeGroup,
-                message: optimistic.message,
-            })
-        } catch (err) {
-            console.error('Failed to save group message', err)
-        }
+        if (!(await saveMessage(optimistic))) markFailed(optimistic.clientId, true)
     }
 
     const handleFileUpload = async (e) => {
@@ -87,6 +105,7 @@ const GroupChat = () => {
         if (!file || !activeGroup) return
 
         setUploading(true)
+        setUploadError('')
         try {
             const formData = new FormData()
             formData.append('file', file)
@@ -108,7 +127,7 @@ const GroupChat = () => {
             }])
         } catch (err) {
             console.error('Upload failed:', err)
-            alert('Upload failed')
+            setUploadError('Upload failed. Check your connection and attach the file again.')
         } finally {
             setUploading(false)
             e.target.value = ''
@@ -132,7 +151,7 @@ const GroupChat = () => {
                 action={
                     <button
                         type="button"
-                        onClick={handleLeaveGroup}
+                        onClick={() => setConfirmLeave(true)}
                         className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-danger transition hover:bg-danger/10 active:scale-95"
                     >
                         <Icon name="logout" className="size-4" />
@@ -146,16 +165,44 @@ const GroupChat = () => {
                 messages={messages}
                 group
                 nameOf={(id) => users[id] || 'Unknown'}
+                onRetry={retryMessage}
             />
 
             <Composer
                 value={text}
                 onChange={e => setText(e.target.value)}
                 onSubmit={sendMessage}
-                placeholder={`Message #${activeGroup}...`}
+                placeholder={`Message #${activeGroup}…`}
                 uploading={uploading}
+                error={uploadError}
                 onFileChange={handleFileUpload}
             />
+
+            {confirmLeave && (
+                <Modal
+                    title={`Leave #${activeGroup}?`}
+                    description="You will stop receiving messages from this group. You can rejoin later using its name."
+                    onClose={() => setConfirmLeave(false)}
+                >
+                    <div className="mt-6 flex justify-end gap-2">
+                        <button
+                            type="button"
+                            data-autofocus
+                            onClick={() => setConfirmLeave(false)}
+                            className="h-11 rounded-xl border border-control px-5 text-[15px] font-semibold transition hover:bg-surface-2"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleLeaveGroup}
+                            className="h-11 rounded-xl bg-danger px-5 text-[15px] font-semibold text-white transition hover:brightness-110 dark:text-canvas"
+                        >
+                            Leave Group
+                        </button>
+                    </div>
+                </Modal>
+            )}
         </>
     )
 }

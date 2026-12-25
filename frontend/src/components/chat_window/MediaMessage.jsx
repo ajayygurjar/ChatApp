@@ -24,10 +24,10 @@ const MediaMessage = ({ fileUrl, fileType, fileName, mine = false, time }) => {
     if (fileType?.startsWith('video/')) {
         return (
             <div className="w-72 max-w-full">
-                <video controls preload="metadata" className="block max-h-64 w-full rounded-xl bg-black">
+                <video controls preload="metadata" aria-label={fileName} className="block max-h-64 w-full rounded-xl bg-black">
                     <source src={fileUrl} type={fileType} />
                 </video>
-                <div className={`flex items-center justify-between gap-3 px-2 pb-0.5 pt-1.5 text-xs font-medium ${mine ? 'text-white/85' : 'text-ink-2'}`}>
+                <div className={`flex items-center justify-between gap-3 px-2 pb-0.5 pt-1.5 text-xs font-medium ${mine ? 'text-white' : 'text-ink-2'}`}>
                     <span className="truncate">{fileName}</span>
                     <span className="shrink-0">{time}</span>
                 </div>
@@ -48,13 +48,13 @@ const MediaMessage = ({ fileUrl, fileType, fileName, mine = false, time }) => {
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-semibold">{fileName}</span>
-                    <span className={`block text-xs ${mine ? 'text-white/75' : 'text-ink-2'}`}>
+                    <span className={`block text-xs ${mine ? 'text-white' : 'text-ink-2'}`}>
                         {fileType === 'application/pdf' ? 'PDF document' : 'File'}
                     </span>
                 </span>
                 <Icon name="download" className="size-4 opacity-70" />
             </a>
-            <p className={`mt-0.5 px-1 text-right text-[11px] ${mine ? 'text-white/75' : 'text-ink-2'}`}>{time}</p>
+            <p className={`mt-0.5 px-1 text-right text-[11px] ${mine ? 'text-white' : 'text-ink-2'}`}>{time}</p>
         </div>
     )
 }

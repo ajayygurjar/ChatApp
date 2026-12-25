@@ -15,6 +15,14 @@ const ChatLayout = () => {
 
   return (
     <div data-mode={tab} className="relative flex h-dvh overflow-hidden bg-canvas text-ink">
+      <a
+        href="#conversation"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2 focus:font-semibold focus:shadow-lg max-md:hidden"
+      >
+        Skip to conversation
+      </a>
+      <h1 className="sr-only">ChatApp</h1>
+
       <aside
         aria-label="Conversations"
         inert={isMobile && chatOpen}
@@ -24,6 +32,8 @@ const ChatLayout = () => {
       </aside>
 
       <main
+        id="conversation"
+        tabIndex={-1}
         inert={isMobile && !chatOpen}
         className={`absolute inset-0 z-20 flex min-w-0 flex-col bg-canvas transition-transform duration-300 ease-out md:static md:z-auto md:flex-1 md:translate-x-0 ${chatOpen ? '' : 'max-md:translate-x-full'}`}
       >

@@ -11,6 +11,7 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
+  --color-control: var(--control);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -41,9 +42,10 @@
   --surface: #ffffff;
   --surface-2: #eef0f7;
   --line: #e1e4ef;
+  --control: #858ba3;
   --ink: #12142a;
   --ink-2: #565c76;
-  --ink-3: #787e96;
+  --ink-3: #5f657d;
   --accent-1: #4f46e5;
   --accent-2: #7c3aed;
   --accent-ink: #4338ca;
@@ -59,9 +61,10 @@
   --surface: #12141f;
   --surface-2: #1a1d2c;
   --line: #272b40;
+  --control: #656b88;
   --ink: #eceefb;
   --ink-2: #a3a9c4;
-  --ink-3: #7d83a0;
+  --ink-3: #8a90ad;
   --accent-ink: #a5b4fc;
   --accent-soft: rgb(129 140 248 / 0.15);
   --danger: #f87171;

@@ -6,6 +6,7 @@ import Icon from '../components/ui/Icon'
 import AuthLayout from '../components/auth/AuthLayout'
 import Field from '../components/auth/Field'
 import SubmitButton from '../components/auth/SubmitButton'
+import fieldErrors from '../utils/fieldErrors'
 
 const Signup = () => {
   const navigate = useNavigate()
@@ -17,11 +18,21 @@ const Signup = () => {
   const [phone, setPhone] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [errors, setErrors] = useState({})
 
   if (user) return <Navigate to="/chat" />
 
+  const validate = (form) => {
+    const next = fieldErrors(form)
+    setErrors(next)
+    const first = Object.keys(next)[0]
+    if (first) form.elements[first].focus()
+    return !first
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!validate(e.currentTarget)) return
     setLoading(true)
     setError('')
 
@@ -50,12 +61,13 @@ const Signup = () => {
         </>
       }
     >
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
         <Field
           label="Name"
           icon="user"
           type="text"
           name="name"
+          error={errors.name}
           placeholder="yourname"
           autoComplete="name"
           value={name}
@@ -67,6 +79,8 @@ const Signup = () => {
           icon="mail"
           type="email"
           name="email"
+          error={errors.email}
+          spellCheck={false}
           placeholder="you@example.com"
           autoComplete="email"
           value={email}
@@ -78,7 +92,8 @@ const Signup = () => {
           icon="phone"
           type="tel"
           name="phone"
-          placeholder="Enter phone number"
+          error={errors.phone}
+          placeholder="Enter phone number…"
           autoComplete="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
@@ -91,6 +106,7 @@ const Signup = () => {
             type="password"
             reveal
             name="password"
+            error={errors.password}
             placeholder="Min. 6 characters"
             autoComplete="new-password"
             value={password}
@@ -103,7 +119,7 @@ const Signup = () => {
             At least 6 characters
           </p>
         </div>
-        <SubmitButton loading={loading} loadingText="Creating...">Create Account</SubmitButton>
+        <SubmitButton loading={loading} loadingText="Creating…">Create Account</SubmitButton>
       </form>
     </AuthLayout>
   )
