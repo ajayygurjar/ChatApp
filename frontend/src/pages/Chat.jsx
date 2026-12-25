@@ -21,7 +21,9 @@ const ChatLayout = () => {
       >
         Skip to conversation
       </a>
-      <h1 className="sr-only">ChatApp</h1>
+      <header className="sr-only">
+        <h1>ChatApp</h1>
+      </header>
 
       <aside
         aria-label="Conversations"
